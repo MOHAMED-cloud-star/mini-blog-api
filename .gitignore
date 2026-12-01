@@ -1,0 +1,44 @@
+*.log
+.DS_Store
+.env
+.env.backup
+.env.production
+.phpactor.json
+.phpunit.result.cache
+/.codex
+/.cursor/
+/.idea
+/.nova
+/.phpunit.cache
+/.vscode
+/.zed
+/auth.json
+/node_modules
+/public/build
+/public/fonts-manifest.dev.json
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+/vendor
+_ide_helper.php
+Homestead.json
+Homestead.yaml
+Thumbs.db
+# Protection des fichiers sensibles
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+
+# Fichiers locaux de base de données
+/database/*.sqlite
+/database/*.sqlite-*
+
+# Configurations Postman locales
+*.postman_environment.json
+*.postman_globals.json
+# Instructions locales des assistants IA
+/AGENTS.md
+/CLAUDE.md
