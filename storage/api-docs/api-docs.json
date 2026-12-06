@@ -1,0 +1,2186 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "API REST Mini Blog",
+        "description": "Projet académique de Licence 3 Génie Logiciel. Les publications et commentaires sont consultables publiquement. Les opérations d’écriture utilisent un jeton personnel Laravel Sanctum.",
+        "contact": {
+            "name": "Soumahoro Mohamed Abdoul Razack",
+            "url": "https://github.com/MOHAMED-cloud-star/mini-blog-api"
+        },
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "/",
+            "description": "Serveur courant"
+        }
+    ],
+    "paths": {
+        "/api/register": {
+            "post": {
+                "tags": [
+                    "Authentification"
+                ],
+                "summary": "Inscrire un utilisateur",
+                "description": "Crée un compte standard et délivre un jeton personnel. Accès public.",
+                "operationId": "register",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RegisterRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Inscrire un utilisateur — succès.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AuthResponse"
+                                },
+                                "example": {
+                                    "message": "Inscription réussie",
+                                    "user": {
+                                        "id": 1,
+                                        "name": "Camille Martin",
+                                        "email": "camille@example.test",
+                                        "contact": null,
+                                        "localisation": null,
+                                        "role": "user",
+                                        "email_verified_at": null,
+                                        "created_at": "2026-12-06T00:00:00.000000Z",
+                                        "updated_at": "2026-12-06T00:00:00.000000Z"
+                                    },
+                                    "token": "<jeton-fictif>",
+                                    "token_type": "Bearer"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error429"
+                    }
+                },
+                "security": []
+            }
+        },
+        "/api/login": {
+            "post": {
+                "tags": [
+                    "Authentification"
+                ],
+                "summary": "Se connecter",
+                "description": "Vérifie les identifiants et délivre un nouveau jeton personnel. Accès public.",
+                "operationId": "login",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LoginRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Se connecter — succès.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AuthResponse"
+                                },
+                                "example": {
+                                    "message": "Connexion réussie",
+                                    "user": {
+                                        "id": 1,
+                                        "name": "Camille Martin",
+                                        "email": "camille@example.test",
+                                        "contact": null,
+                                        "localisation": null,
+                                        "role": "user",
+                                        "email_verified_at": null,
+                                        "created_at": "2026-12-06T00:00:00.000000Z",
+                                        "updated_at": "2026-12-06T00:00:00.000000Z"
+                                    },
+                                    "token": "<jeton-fictif>",
+                                    "token_type": "Bearer"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/LoginDenied"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error429"
+                    }
+                },
+                "security": []
+            }
+        },
+        "/api/me": {
+            "get": {
+                "tags": [
+                    "Authentification"
+                ],
+                "summary": "Consulter son profil",
+                "description": "Renvoie le compte associé au jeton courant.",
+                "operationId": "me",
+                "responses": {
+                    "200": {
+                        "description": "Consulter son profil — succès.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Profile"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/logout": {
+            "post": {
+                "tags": [
+                    "Authentification"
+                ],
+                "summary": "Se déconnecter",
+                "description": "Révoque le jeton utilisé pour cette requête.",
+                "operationId": "logout",
+                "responses": {
+                    "200": {
+                        "description": "Se déconnecter — succès.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                },
+                                "example": {
+                                    "message": "Déconnexion réussie"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/comments": {
+            "get": {
+                "tags": [
+                    "Commentaires"
+                ],
+                "summary": "Lister les commentaires",
+                "description": "Consultation publique. Ordre de création décroissant, sans pagination.",
+                "operationId": "listComments",
+                "parameters": [
+                    {
+                        "name": "post_id",
+                        "in": "query",
+                        "description": "Identifiant d’une publication existante.",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 1
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Lister les commentaires — succès.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/CommentWithCount"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    }
+                },
+                "security": []
+            },
+            "post": {
+                "tags": [
+                    "Commentaires"
+                ],
+                "summary": "Créer un commentaire",
+                "description": "Tout utilisateur connecté peut commenter ou répondre en indiquant comment_id.",
+                "operationId": "createComment",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateCommentRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Créer un commentaire — succès.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CommentResponse"
+                                },
+                                "example": {
+                                    "message": "Commentaire créé avec succès",
+                                    "comment": {
+                                        "id": 1,
+                                        "user_id": 1,
+                                        "post_id": 1,
+                                        "comment_id": null,
+                                        "date": "2026-12-06T00:00:00.000000Z",
+                                        "message": "Merci pour ce récit.",
+                                        "type": "commentaire",
+                                        "image": null,
+                                        "created_at": "2026-12-06T00:00:00.000000Z",
+                                        "updated_at": "2026-12-06T00:00:00.000000Z",
+                                        "user": {
+                                            "id": 1,
+                                            "name": "Camille Martin"
+                                        },
+                                        "post": {
+                                            "id": 1,
+                                            "title": "Carnet de terrain"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/comments/{comment}": {
+            "get": {
+                "tags": [
+                    "Commentaires"
+                ],
+                "summary": "Consulter un commentaire",
+                "description": "Consultation publique. Inclut les réponses directes et leurs auteurs.",
+                "operationId": "showComment",
+                "parameters": [
+                    {
+                        "name": "comment",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 1
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Consulter un commentaire — succès.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CommentDetails"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    }
+                },
+                "security": []
+            },
+            "put": {
+                "tags": [
+                    "Commentaires"
+                ],
+                "summary": "Modifier un commentaire",
+                "description": "Accessible au propriétaire et aux administrateurs. Seuls les champs fournis sont modifiés.",
+                "operationId": "putComment",
+                "parameters": [
+                    {
+                        "name": "comment",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 1
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateCommentRequest"
+                            }
+                        }
+                    },
+                    "required": false
+                },
+                "responses": {
+                    "200": {
+                        "description": "Modifier un commentaire — succès.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CommentResponse"
+                                },
+                                "example": {
+                                    "message": "Commentaire modifié avec succès",
+                                    "comment": {
+                                        "id": 1,
+                                        "user_id": 1,
+                                        "post_id": 1,
+                                        "comment_id": null,
+                                        "date": "2026-12-06T00:00:00.000000Z",
+                                        "message": "Merci pour ce récit.",
+                                        "type": "commentaire",
+                                        "image": null,
+                                        "created_at": "2026-12-06T00:00:00.000000Z",
+                                        "updated_at": "2026-12-06T00:00:00.000000Z",
+                                        "user": {
+                                            "id": 1,
+                                            "name": "Camille Martin"
+                                        },
+                                        "post": {
+                                            "id": 1,
+                                            "title": "Carnet de terrain"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "patch": {
+                "tags": [
+                    "Commentaires"
+                ],
+                "summary": "Modifier un commentaire",
+                "description": "Accessible au propriétaire et aux administrateurs. Seuls les champs fournis sont modifiés.",
+                "operationId": "patchComment",
+                "parameters": [
+                    {
+                        "name": "comment",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 1
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateCommentRequest"
+                            }
+                        }
+                    },
+                    "required": false
+                },
+                "responses": {
+                    "200": {
+                        "description": "Modifier un commentaire — succès.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CommentResponse"
+                                },
+                                "example": {
+                                    "message": "Commentaire modifié avec succès",
+                                    "comment": {
+                                        "id": 1,
+                                        "user_id": 1,
+                                        "post_id": 1,
+                                        "comment_id": null,
+                                        "date": "2026-12-06T00:00:00.000000Z",
+                                        "message": "Merci pour ce récit.",
+                                        "type": "commentaire",
+                                        "image": null,
+                                        "created_at": "2026-12-06T00:00:00.000000Z",
+                                        "updated_at": "2026-12-06T00:00:00.000000Z",
+                                        "user": {
+                                            "id": 1,
+                                            "name": "Camille Martin"
+                                        },
+                                        "post": {
+                                            "id": 1,
+                                            "title": "Carnet de terrain"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Commentaires"
+                ],
+                "summary": "Supprimer un commentaire",
+                "description": "Accessible au propriétaire et aux administrateurs. Les réponses descendantes sont également supprimées.",
+                "operationId": "deleteComment",
+                "parameters": [
+                    {
+                        "name": "comment",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 1
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Supprimer un commentaire — succès.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                },
+                                "example": {
+                                    "message": "Commentaire supprimé avec succès"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/posts": {
+            "get": {
+                "tags": [
+                    "Publications"
+                ],
+                "summary": "Lister les publications",
+                "description": "Consultation publique. Ordre de création décroissant, sans pagination.",
+                "operationId": "listPosts",
+                "responses": {
+                    "200": {
+                        "description": "Lister les publications — succès.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PostWithCount"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            },
+            "post": {
+                "tags": [
+                    "Publications"
+                ],
+                "summary": "Créer une publication",
+                "description": "Tout utilisateur connecté peut publier en son nom.",
+                "operationId": "createPost",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreatePostRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Créer une publication — succès.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PostResponse"
+                                },
+                                "example": {
+                                    "message": "Publication créée avec succès",
+                                    "post": {
+                                        "id": 1,
+                                        "user_id": 1,
+                                        "title": "Carnet de terrain",
+                                        "date": "2026-12-06T00:00:00.000000Z",
+                                        "categorie": "Campus",
+                                        "description": "Compte rendu de la visite.",
+                                        "image": null,
+                                        "short_image": null,
+                                        "galerie": null,
+                                        "created_at": "2026-12-06T00:00:00.000000Z",
+                                        "updated_at": "2026-12-06T00:00:00.000000Z",
+                                        "user": {
+                                            "id": 1,
+                                            "name": "Camille Martin"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/posts/{post}": {
+            "get": {
+                "tags": [
+                    "Publications"
+                ],
+                "summary": "Consulter une publication",
+                "description": "Consultation publique. Inclut l’auteur et le nombre de commentaires.",
+                "operationId": "showPost",
+                "parameters": [
+                    {
+                        "name": "post",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 1
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Consulter une publication — succès.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PostWithCount"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    }
+                },
+                "security": []
+            },
+            "put": {
+                "tags": [
+                    "Publications"
+                ],
+                "summary": "Modifier une publication",
+                "description": "Accessible au propriétaire et aux administrateurs. Seuls les champs fournis sont modifiés.",
+                "operationId": "putPost",
+                "parameters": [
+                    {
+                        "name": "post",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 1
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdatePostRequest"
+                            }
+                        }
+                    },
+                    "required": false
+                },
+                "responses": {
+                    "200": {
+                        "description": "Modifier une publication — succès.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PostResponse"
+                                },
+                                "example": {
+                                    "message": "Publication modifiée avec succès",
+                                    "post": {
+                                        "id": 1,
+                                        "user_id": 1,
+                                        "title": "Carnet de terrain",
+                                        "date": "2026-12-06T00:00:00.000000Z",
+                                        "categorie": "Campus",
+                                        "description": "Compte rendu de la visite.",
+                                        "image": null,
+                                        "short_image": null,
+                                        "galerie": null,
+                                        "created_at": "2026-12-06T00:00:00.000000Z",
+                                        "updated_at": "2026-12-06T00:00:00.000000Z",
+                                        "user": {
+                                            "id": 1,
+                                            "name": "Camille Martin"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "patch": {
+                "tags": [
+                    "Publications"
+                ],
+                "summary": "Modifier une publication",
+                "description": "Accessible au propriétaire et aux administrateurs. Seuls les champs fournis sont modifiés.",
+                "operationId": "patchPost",
+                "parameters": [
+                    {
+                        "name": "post",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 1
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdatePostRequest"
+                            }
+                        }
+                    },
+                    "required": false
+                },
+                "responses": {
+                    "200": {
+                        "description": "Modifier une publication — succès.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PostResponse"
+                                },
+                                "example": {
+                                    "message": "Publication modifiée avec succès",
+                                    "post": {
+                                        "id": 1,
+                                        "user_id": 1,
+                                        "title": "Carnet de terrain",
+                                        "date": "2026-12-06T00:00:00.000000Z",
+                                        "categorie": "Campus",
+                                        "description": "Compte rendu de la visite.",
+                                        "image": null,
+                                        "short_image": null,
+                                        "galerie": null,
+                                        "created_at": "2026-12-06T00:00:00.000000Z",
+                                        "updated_at": "2026-12-06T00:00:00.000000Z",
+                                        "user": {
+                                            "id": 1,
+                                            "name": "Camille Martin"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Publications"
+                ],
+                "summary": "Supprimer une publication",
+                "description": "Accessible au propriétaire et aux administrateurs. La suppression entraîne celle des commentaires associés.",
+                "operationId": "deletePost",
+                "parameters": [
+                    {
+                        "name": "post",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 1
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Supprimer une publication — succès.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                },
+                                "example": {
+                                    "message": "Publication supprimée avec succès"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/users": {
+            "get": {
+                "tags": [
+                    "Utilisateurs"
+                ],
+                "summary": "Lister les utilisateurs",
+                "description": "Administrateur uniquement.",
+                "operationId": "listUsers",
+                "responses": {
+                    "200": {
+                        "description": "Lister les utilisateurs — succès.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/User"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Utilisateurs"
+                ],
+                "summary": "Créer un utilisateur",
+                "description": "Administrateur uniquement. Le rôle par défaut est user.",
+                "operationId": "createUser",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateUserRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Créer un utilisateur — succès.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResponse"
+                                },
+                                "example": {
+                                    "message": "Utilisateur créé avec succès",
+                                    "user": {
+                                        "id": 1,
+                                        "name": "Camille Martin",
+                                        "email": "camille@example.test",
+                                        "contact": null,
+                                        "localisation": null,
+                                        "role": "user",
+                                        "email_verified_at": null,
+                                        "created_at": "2026-12-06T00:00:00.000000Z",
+                                        "updated_at": "2026-12-06T00:00:00.000000Z"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/users/{user}": {
+            "get": {
+                "tags": [
+                    "Utilisateurs"
+                ],
+                "summary": "Consulter un utilisateur",
+                "description": "Accessible au propriétaire et aux administrateurs.",
+                "operationId": "showUser",
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 1
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Consulter un utilisateur — succès.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/User"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Utilisateurs"
+                ],
+                "summary": "Modifier un utilisateur",
+                "description": "Accessible au propriétaire et aux administrateurs. Seuls les champs fournis sont modifiés. Le rôle est réservé aux administrateurs. Confirmer tout nouveau mot de passe.",
+                "operationId": "putUser",
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 1
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateUserRequest"
+                            }
+                        }
+                    },
+                    "required": false
+                },
+                "responses": {
+                    "200": {
+                        "description": "Modifier un utilisateur — succès.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResponse"
+                                },
+                                "example": {
+                                    "message": "Utilisateur modifié avec succès",
+                                    "user": {
+                                        "id": 1,
+                                        "name": "Camille Martin",
+                                        "email": "camille@example.test",
+                                        "contact": null,
+                                        "localisation": null,
+                                        "role": "user",
+                                        "email_verified_at": null,
+                                        "created_at": "2026-12-06T00:00:00.000000Z",
+                                        "updated_at": "2026-12-06T00:00:00.000000Z"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "patch": {
+                "tags": [
+                    "Utilisateurs"
+                ],
+                "summary": "Modifier un utilisateur",
+                "description": "Accessible au propriétaire et aux administrateurs. Seuls les champs fournis sont modifiés. Le rôle est réservé aux administrateurs. Confirmer tout nouveau mot de passe.",
+                "operationId": "patchUser",
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 1
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateUserRequest"
+                            }
+                        }
+                    },
+                    "required": false
+                },
+                "responses": {
+                    "200": {
+                        "description": "Modifier un utilisateur — succès.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResponse"
+                                },
+                                "example": {
+                                    "message": "Utilisateur modifié avec succès",
+                                    "user": {
+                                        "id": 1,
+                                        "name": "Camille Martin",
+                                        "email": "camille@example.test",
+                                        "contact": null,
+                                        "localisation": null,
+                                        "role": "user",
+                                        "email_verified_at": null,
+                                        "created_at": "2026-12-06T00:00:00.000000Z",
+                                        "updated_at": "2026-12-06T00:00:00.000000Z"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Utilisateurs"
+                ],
+                "summary": "Supprimer un utilisateur",
+                "description": "Administrateur uniquement. Le compte doit être distinct du compte connecté et sans publication ni commentaire.",
+                "operationId": "deleteUser",
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 1
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Supprimer un utilisateur — succès.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                },
+                                "example": {
+                                    "message": "Utilisateur supprimé avec succès"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "User": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 255,
+                        "example": "Camille Martin"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "description": "Adresse unique.",
+                        "maxLength": 255,
+                        "example": "camille@example.test"
+                    },
+                    "contact": {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 30,
+                        "example": "0102030405"
+                    },
+                    "localisation": {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 255,
+                        "example": "Abidjan"
+                    },
+                    "role": {
+                        "type": "string",
+                        "enum": [
+                            "admin",
+                            "user"
+                        ],
+                        "example": "user"
+                    },
+                    "email_verified_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true,
+                        "example": "2026-12-06T00:00:00.000000Z"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-12-06T00:00:00.000000Z"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-12-06T00:00:00.000000Z"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "email",
+                    "email_verified_at",
+                    "contact",
+                    "localisation",
+                    "role",
+                    "created_at",
+                    "updated_at"
+                ]
+            },
+            "Author": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 255,
+                        "example": "Camille Martin"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name"
+                ]
+            },
+            "PostSummary": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "title": {
+                        "type": "string",
+                        "maxLength": 255,
+                        "example": "Carnet de terrain"
+                    }
+                },
+                "required": [
+                    "id",
+                    "title"
+                ]
+            },
+            "Post": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "user_id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "title": {
+                        "type": "string",
+                        "maxLength": 255,
+                        "example": "Carnet de terrain"
+                    },
+                    "date": {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-12-06T00:00:00.000000Z"
+                    },
+                    "categorie": {
+                        "type": "string",
+                        "maxLength": 255,
+                        "example": "Campus"
+                    },
+                    "description": {
+                        "type": "string",
+                        "example": "Compte rendu de la visite."
+                    },
+                    "image": {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 255,
+                        "example": "couverture.jpg"
+                    },
+                    "short_image": {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 255,
+                        "example": "couverture.jpg"
+                    },
+                    "galerie": {
+                        "oneOf": [
+                            {
+                                "type": "array",
+                                "nullable": true,
+                                "items": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 255
+                                }
+                            },
+                            {
+                                "type": "object",
+                                "additionalProperties": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 255
+                                }
+                            }
+                        ],
+                        "example": [
+                            "campus.jpg"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-12-06T00:00:00.000000Z"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-12-06T00:00:00.000000Z"
+                    },
+                    "user": {
+                        "$ref": "#/components/schemas/Author"
+                    }
+                },
+                "required": [
+                    "id",
+                    "user_id",
+                    "title",
+                    "date",
+                    "categorie",
+                    "description",
+                    "created_at",
+                    "updated_at",
+                    "user"
+                ]
+            },
+            "PostWithCount": {
+                "type": "object",
+                "required": [
+                    "comments_count"
+                ],
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/Post"
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "comments_count": {
+                                "type": "integer",
+                                "example": 1
+                            }
+                        }
+                    }
+                ]
+            },
+            "Comment": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "user_id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "post_id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "comment_id": {
+                        "type": "integer",
+                        "description": "Commentaire parent de la même publication. Omettre ou envoyer null pour un commentaire principal.",
+                        "nullable": true,
+                        "example": null
+                    },
+                    "date": {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-12-06T00:00:00.000000Z"
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Merci pour ce récit."
+                    },
+                    "image": {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 255,
+                        "example": "couverture.jpg"
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "commentaire",
+                            "reponse"
+                        ],
+                        "example": "commentaire"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-12-06T00:00:00.000000Z"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-12-06T00:00:00.000000Z"
+                    },
+                    "user": {
+                        "$ref": "#/components/schemas/Author"
+                    }
+                },
+                "required": [
+                    "id",
+                    "user_id",
+                    "post_id",
+                    "comment_id",
+                    "date",
+                    "message",
+                    "image",
+                    "type",
+                    "created_at",
+                    "updated_at",
+                    "user"
+                ]
+            },
+            "CommentWithPost": {
+                "type": "object",
+                "required": [
+                    "post"
+                ],
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/Comment"
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "post": {
+                                "$ref": "#/components/schemas/PostSummary"
+                            }
+                        }
+                    }
+                ]
+            },
+            "CommentWithCount": {
+                "type": "object",
+                "required": [
+                    "replies_count"
+                ],
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/CommentWithPost"
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "replies_count": {
+                                "type": "integer",
+                                "example": 1
+                            }
+                        }
+                    }
+                ]
+            },
+            "CommentDetails": {
+                "type": "object",
+                "required": [
+                    "replies"
+                ],
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/CommentWithCount"
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "replies": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/Comment"
+                                }
+                            }
+                        }
+                    }
+                ]
+            },
+            "RegisterRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 255,
+                        "example": "Camille Martin"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "description": "Adresse unique.",
+                        "maxLength": 255,
+                        "example": "camille@example.test"
+                    },
+                    "contact": {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 30,
+                        "example": "0102030405"
+                    },
+                    "localisation": {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 255,
+                        "example": "Abidjan"
+                    },
+                    "password": {
+                        "type": "string",
+                        "format": "password",
+                        "minLength": 8,
+                        "writeOnly": true,
+                        "example": "ExempleFictif17"
+                    },
+                    "password_confirmation": {
+                        "type": "string",
+                        "format": "password",
+                        "description": "Répéter le mot de passe.",
+                        "minLength": 8,
+                        "writeOnly": true,
+                        "example": "ExempleFictif17"
+                    }
+                },
+                "required": [
+                    "name",
+                    "email",
+                    "password",
+                    "password_confirmation"
+                ]
+            },
+            "CreateUserRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 255,
+                        "example": "Camille Martin"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "description": "Adresse unique.",
+                        "maxLength": 255,
+                        "example": "camille@example.test"
+                    },
+                    "contact": {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 30,
+                        "example": "0102030405"
+                    },
+                    "localisation": {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 255,
+                        "example": "Abidjan"
+                    },
+                    "password": {
+                        "type": "string",
+                        "format": "password",
+                        "minLength": 8,
+                        "writeOnly": true,
+                        "example": "ExempleFictif17"
+                    },
+                    "password_confirmation": {
+                        "type": "string",
+                        "format": "password",
+                        "description": "Répéter le mot de passe.",
+                        "minLength": 8,
+                        "writeOnly": true,
+                        "example": "ExempleFictif17"
+                    },
+                    "role": {
+                        "type": "string",
+                        "enum": [
+                            "admin",
+                            "user"
+                        ],
+                        "example": "user"
+                    }
+                },
+                "required": [
+                    "name",
+                    "email",
+                    "password",
+                    "password_confirmation"
+                ]
+            },
+            "UpdateUserRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 255,
+                        "example": "Camille Martin"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "description": "Adresse unique.",
+                        "maxLength": 255,
+                        "example": "camille@example.test"
+                    },
+                    "contact": {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 30,
+                        "example": "0102030405"
+                    },
+                    "localisation": {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 255,
+                        "example": "Abidjan"
+                    },
+                    "password": {
+                        "type": "string",
+                        "format": "password",
+                        "minLength": 8,
+                        "writeOnly": true,
+                        "example": "ExempleFictif17"
+                    },
+                    "password_confirmation": {
+                        "type": "string",
+                        "format": "password",
+                        "description": "Répéter le mot de passe.",
+                        "minLength": 8,
+                        "writeOnly": true,
+                        "example": "ExempleFictif17"
+                    },
+                    "role": {
+                        "type": "string",
+                        "enum": [
+                            "admin",
+                            "user"
+                        ],
+                        "example": "user"
+                    }
+                },
+                "example": {
+                    "localisation": "Bouaké"
+                }
+            },
+            "LoginRequest": {
+                "type": "object",
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "example": "camille@example.test"
+                    },
+                    "password": {
+                        "type": "string",
+                        "format": "password",
+                        "writeOnly": true,
+                        "example": "ExempleFictif17"
+                    }
+                },
+                "required": [
+                    "email",
+                    "password"
+                ]
+            },
+            "CreatePostRequest": {
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "maxLength": 255,
+                        "example": "Carnet de terrain"
+                    },
+                    "date": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-12-06"
+                    },
+                    "categorie": {
+                        "type": "string",
+                        "maxLength": 255,
+                        "example": "Campus"
+                    },
+                    "description": {
+                        "type": "string",
+                        "example": "Compte rendu de la visite."
+                    },
+                    "image": {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 255,
+                        "example": "couverture.jpg"
+                    },
+                    "short_image": {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 255,
+                        "example": "couverture.jpg"
+                    },
+                    "galerie": {
+                        "oneOf": [
+                            {
+                                "type": "array",
+                                "nullable": true,
+                                "items": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 255
+                                }
+                            },
+                            {
+                                "type": "object",
+                                "additionalProperties": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 255
+                                }
+                            }
+                        ],
+                        "example": [
+                            "campus.jpg"
+                        ]
+                    }
+                },
+                "required": [
+                    "title",
+                    "date",
+                    "categorie",
+                    "description"
+                ]
+            },
+            "UpdatePostRequest": {
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "maxLength": 255,
+                        "example": "Carnet de terrain"
+                    },
+                    "date": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-12-06"
+                    },
+                    "categorie": {
+                        "type": "string",
+                        "maxLength": 255,
+                        "example": "Campus"
+                    },
+                    "description": {
+                        "type": "string",
+                        "example": "Compte rendu de la visite."
+                    },
+                    "image": {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 255,
+                        "example": "couverture.jpg"
+                    },
+                    "short_image": {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 255,
+                        "example": "couverture.jpg"
+                    },
+                    "galerie": {
+                        "oneOf": [
+                            {
+                                "type": "array",
+                                "nullable": true,
+                                "items": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 255
+                                }
+                            },
+                            {
+                                "type": "object",
+                                "additionalProperties": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 255
+                                }
+                            }
+                        ],
+                        "example": [
+                            "campus.jpg"
+                        ]
+                    }
+                }
+            },
+            "CreateCommentRequest": {
+                "type": "object",
+                "properties": {
+                    "post_id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "comment_id": {
+                        "type": "integer",
+                        "description": "Commentaire parent de la même publication. Omettre ou envoyer null pour un commentaire principal.",
+                        "nullable": true,
+                        "example": null
+                    },
+                    "date": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-12-06"
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Merci pour ce récit."
+                    },
+                    "image": {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 255,
+                        "example": "couverture.jpg"
+                    }
+                },
+                "required": [
+                    "post_id",
+                    "date",
+                    "message"
+                ],
+                "example": {
+                    "post_id": 1,
+                    "date": "2026-12-06",
+                    "message": "Merci pour ce récit."
+                }
+            },
+            "UpdateCommentRequest": {
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-12-06"
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Merci pour ce récit."
+                    },
+                    "image": {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 255,
+                        "example": "couverture.jpg"
+                    }
+                }
+            },
+            "AuthResponse": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string",
+                        "example": "Connexion réussie"
+                    },
+                    "user": {
+                        "$ref": "#/components/schemas/User"
+                    },
+                    "token": {
+                        "type": "string",
+                        "example": "<jeton-fictif>"
+                    },
+                    "token_type": {
+                        "type": "string",
+                        "example": "Bearer"
+                    }
+                },
+                "required": [
+                    "message",
+                    "user",
+                    "token",
+                    "token_type"
+                ]
+            },
+            "Profile": {
+                "type": "object",
+                "properties": {
+                    "user": {
+                        "$ref": "#/components/schemas/User"
+                    }
+                },
+                "required": [
+                    "user"
+                ]
+            },
+            "Message": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string",
+                        "example": "Déconnexion réussie"
+                    }
+                },
+                "required": [
+                    "message"
+                ]
+            },
+            "ValidationError": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string",
+                        "example": "The date field is required."
+                    },
+                    "errors": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "example": {
+                            "date": [
+                                "The date field is required."
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "message",
+                    "errors"
+                ]
+            },
+            "UserResponse": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string",
+                        "example": "Utilisateur créé avec succès"
+                    },
+                    "user": {
+                        "$ref": "#/components/schemas/User"
+                    }
+                },
+                "required": [
+                    "message",
+                    "user"
+                ]
+            },
+            "PostResponse": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string",
+                        "example": "Publication créée avec succès"
+                    },
+                    "post": {
+                        "$ref": "#/components/schemas/Post"
+                    }
+                },
+                "required": [
+                    "message",
+                    "post"
+                ]
+            },
+            "CommentResponse": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string",
+                        "example": "Commentaire créé avec succès"
+                    },
+                    "comment": {
+                        "$ref": "#/components/schemas/CommentWithPost"
+                    }
+                },
+                "required": [
+                    "message",
+                    "comment"
+                ]
+            }
+        },
+        "responses": {
+            "Error401": {
+                "description": "Jeton absent, invalide ou révoqué.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "example": "Unauthenticated."
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "Error403": {
+                "description": "Permission insuffisante.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "example": "Vous ne disposez pas des permissions nécessaires."
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "Error404": {
+                "description": "Ressource introuvable.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "example": "Ressource introuvable."
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "Error409": {
+                "description": "Cet utilisateur possède des publications ou des commentaires.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "example": "Cet utilisateur possède des publications ou des commentaires."
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "Error422": {
+                "description": "Données invalides.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ValidationError"
+                        }
+                    }
+                }
+            },
+            "Error429": {
+                "description": "Limite de cinq tentatives par minute atteinte.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "example": "Too Many Attempts."
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "LoginDenied": {
+                "description": "Email ou mot de passe incorrect",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "example": "Email ou mot de passe incorrect"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "Sanctum"
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "Authentification"
+        },
+        {
+            "name": "Utilisateurs"
+        },
+        {
+            "name": "Publications"
+        },
+        {
+            "name": "Commentaires"
+        }
+    ]
+}

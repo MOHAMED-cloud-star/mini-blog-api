@@ -1,9 +1,4 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
-
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest # API REST Mini Blog
+# API REST Mini Blog
 
 ## 1. Présentation du projet
 
@@ -278,6 +273,27 @@ http://localhost:8081/api
 
 ## 9. Documentation des routes API
 
+### Explorer l’API avec Swagger UI
+
+OpenAPI décrit le contrat HTTP de Mini Blog. Swagger UI lit ce contrat et permet d’exécuter les requêtes depuis votre navigateur. Après l’installation Docker de la section 8, `composer install` a déjà installé L5-Swagger et ses dépendances dans le conteneur. Pour régénérer le document à partir des attributs PHP de `app/OpenApi`, lancez depuis la racine du projet
+
+```powershell
+docker compose exec app php artisan config:clear
+docker compose exec app php artisan l5-swagger:generate
+docker compose exec app php artisan route:list --except-vendor
+```
+
+Ouvrez [Swagger UI](http://localhost:8081/api/documentation). Le [contrat OpenAPI JSON](storage/api-docs/api-docs.json) se consulte aussi directement dans le dépôt. Le serveur relatif utilise la même origine que l’interface.
+
+1. Dans **Publications**, ouvrez `GET /api/posts`, puis **Try it out** et **Execute**. Une installation vide renvoie `[]`.
+2. Dans **Authentification**, exécutez `POST /api/register` avec une adresse de test unique et un mot de passe de test confirmé. L’inscription renvoie un compte standard et un jeton. Pour tester la connexion, exécutez `POST /api/login` avec les mêmes identifiants.
+3. Copiez la valeur de `token` dans la réponse de connexion. Cliquez sur **Authorize**, collez uniquement la valeur dans **bearerAuth**, validez puis fermez la fenêtre. Swagger UI ajoute le préfixe `Bearer` aux appels protégés.
+4. Exécutez `GET /api/me`, créez une publication et réutilisez son identifiant pour la commenter. Pour répondre, fournissez également le `comment_id` d’un commentaire de cette publication. Les dates en entrée suivent le format `AAAA-MM-JJ`.
+5. Avec ce compte, `GET /api/users` renvoie 403. Pour tester la liste avec succès, utilisez le jeton d’un compte administrateur de votre environnement de test.
+6. Exécutez `POST /api/logout`, puis `GET /api/me` avec le même jeton pour observer le 401. **Authorize → Logout** efface ensuite la valeur conservée par l’interface. Chaque connexion crée un jeton distinct.
+
+Utilisez une base de démonstration pour les écritures. Les identifiants des exemples sont fictifs. L’inscription et la connexion sont limitées par le middleware à cinq tentatives par minute. Les listes sont renvoyées en entier. Pour une modification de profil standard, omettez `role` et, si vous changez le mot de passe, fournissez aussi `password_confirmation`.
+
 ### Authentification
 
 | Méthode | Route | Authentification |
@@ -474,7 +490,6 @@ La validation fonctionnelle reste partielle. Des améliorations complémentaires
 - Téléversement réel des images.
 - Pagination des résultats.
 - Recherche et filtrage avancés.
-- Documentation OpenAPI / Swagger.
 - Développement d'une interface utilisateur.
 
 ## 15. Arrêt de l'environnement
